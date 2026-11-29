@@ -1,3 +1,97 @@
+# iOS GPU IRQ + OpenGL ES renderer kernel image (gpuirq2-gles, 2026-11-27)
+- Built the iOS 27 kernel from the current `work/xnu-12377` tree with the updated GPU fence interrupt controls/counters (`kern.sweet_gpu_irq_nap_us`, default 2000 us) and the GLES renderer properties on the `mtl == 3` accelerator. The build succeeded with no errors; the kernel contains `IOGLESBundleName`, `IOGLESMetalBundleName`, `IOGLESDefaultUseMetal`, and `sweet_gpu_irq_nap_us`. iOS kernel SHA-256 `c399ebd50488bc7c570298aa8f89fe5914e1da335c29975f7e186043351315c0`. Log: `work/xnu12377-ios-gles-build.log`.
+- Packaged `outputs/guacamole-menu-gpuirq2-gles.img` with the fastclock ADT/shim/layout and arguments, refreshing `sweettime`; iOS remains without `diag=1`. The existing macOS kernel was reused (not rebuilt); the existing `outputs/guacamole-menu-gpuirq.img` was left untouched (SHA-256 `35f74791246cee9bd3df08d5c739d2193628c1834d59ba76d8860eefe60f2ca9`). Sidecars: `outputs/guacamole-menu-gpuirq2-gles-ios-boot-args.txt` and `outputs/guacamole-menu-gpuirq2-gles-macos-boot-args.txt`; parts: `outputs/guacamole-menu-gpuirq2-gles-ios-part.img` and `outputs/guacamole-menu-gpuirq2-gles-macos-part.img`. Provenance checks matched 10 segments for each kernel; ramdisk is 42,524,768 bytes, below 46 MiB. iOS part SHA-256 `2c8ca48e4714117ceeb57347f480b6d39ef90bcad3a41e61c2fde75f538838f4`; macOS part SHA-256 `f6d553a6179c23e32139bc8177f35b68d883258cb2beb79454e97b68e19ce28c`; combined image SHA-256 `9ca32dc2aad47fba95970891398d804d6eecce995c584704017ca883c5ed9758`. Not flashed.
+
+# GPU fence interrupt kernel images (gpuirq, 2026-11-27)
+- Rebuilt the iOS and macOS kernels from `work/xnu-12377` with the GPU fence interrupt (INTID 332), GIC SPI enable, IRQ dispatch, interrupt-woken fence waits, and `kern.sweet_gpu_irq`, on top of fastclock. iOS kernel SHA-256 `db0be339f961183ff250771004e28cc7469daa3438f10b100fb0bfd1c98ed8cd`; macOS kernel SHA-256 `142236340fc406720dec731d4bb8b37910a736898f8dd959b39177f57a41373c` (plain arm64). Both builds succeeded with no compile errors or source fixes. Warning categories in the requested files: `SWEET.h` none; iOS `pe_fiq.c` reserved-identifier and missing-prototype warnings for `sweet_gic_enable_spi` (none in the macOS build); `sleh.c` reserved-identifier warnings and an unused `minint`; `sweet_gpu.c` reserved identifiers, shadowed declarations, cast alignment, and missing prototypes. Logs: `work/xnu12377-ios-gpuirq-build.log` and `work/xnu12377-macos27-gpuirq-build.log`.
+- Packaged `outputs/guacamole-menu-gpuirq.img` with fastclock's ADT, shim, payload layout, and boot arguments, refreshing only `sweettime`; iOS remains without `diag=1`. Sidecars: `outputs/guacamole-menu-gpuirq-ios-boot-args.txt` and `outputs/guacamole-menu-gpuirq-macos-boot-args.txt`; parts: `outputs/guacamole-menu-gpuirq-ios-part.img` and `outputs/guacamole-menu-gpuirq-macos-part.img`. Provenance checks matched 10 segments per kernel; combined ramdisk is 42,524,768 bytes, below 46 MiB. iOS part SHA-256 `05a85d21a61856db1022dc5247019987da4255cd69e2abfdc79c73046cb71cb1`; macOS part SHA-256 `a0055f9c1d8de709be6249c1ecaeddc449e45cac249412116f8754e5adfd2cbf`; combined image SHA-256 `35f74791246cee9bd3df08d5c739d2193628c1834d59ba76d8860eefe60f2ca9`. Not flashed.
+
+# Fast EL0 clock-trap kernel images (fastclock, 2026-11-27)
+- Rebuilt both kernels from `work/xnu-12377` with the SWEET fast SVC time path for x16 `-3/-4`, `sweet_fast_abstime` control/sysctl, and timebase-init fallback, on top of the wifits2 feature set. iOS kernel SHA-256 `6d9ad2e647aa88e25c80b5f16c265cf66200120715a43dab70adf18cfde2d9f8`; macOS kernel SHA-256 `ae5f9af862d1ea365c80b5f16c265ae27764b82ac2a0dd262d2b00f976a88224` (plain arm64). Both builds succeeded without source fixes. No assembler warnings or errors were reported in `locore.s`. Logs: `work/xnu12377-ios-fastclock-build.log` and `work/xnu12377-macos27-fastclock-build.log`.
+- Packaged `outputs/guacamole-menu-fastclock.img` with the same ADT, shim, and payload layout as wifits2; iOS and macOS arguments match their wifits2 sidecars except for refreshed `sweettime` (iOS still has no `diag=1`). Sidecars: `outputs/guacamole-menu-fastclock-ios-boot-args.txt` and `outputs/guacamole-menu-fastclock-macos-boot-args.txt`; parts: `outputs/guacamole-menu-fastclock-ios-part.img` and `outputs/guacamole-menu-fastclock-macos-part.img`. Provenance checks matched 10 segments per kernel; combined ramdisk is 42,520,208 bytes, below 46 MiB. iOS part SHA-256 `8cac73c002849640a5916f3d46b1e8099775188a630b97c6cb01c089fe311fca`; macOS part SHA-256 `973d3f042d81ed53c14c18010a3bfba1940c2e747cf302cee097574ad2d310a9`; combined image SHA-256 `19178711b643499700551b3a8e924ad5824e47eef6555267706858c4160b1e45`. Not flashed.
+
+# Wi-Fi scan timestamp kernel images (wifits2, 2026-11-27)
+- Rebuilt the iOS and macOS kernels from `work/xnu-12377` with the updated scan result timestamp mode (`kern.sweet_wifi_ts` default 4, absolute time in ns) and fixed noise metadata (`noise_known=1`, noise -92, SNR `rssi+92`) in `bsd/dev/redwood_apple80211.c`, retaining the wifits feature set. Both builds succeeded without compile errors or source fixes. That file emitted 64 reserved-identifier warnings per build, all for generated `__`-prefixed allocator, lock, and sysctl startup identifiers. Logs: `work/xnu12377-ios-wifits2-build.log` and `work/xnu12377-macos27-wifits2-build.log`.
+- iOS kernel SHA-256 `464eb0aa7b8bf57f88ce90c165d1f9a0d8ea26f6e357dade7c1ff4d3c3a218dd`; macOS kernel SHA-256 `d180f46c712fe2b03b151b99229dc3022c42c809868ca8086bbd0530a292336f` (plain arm64). Packaged `outputs/guacamole-menu-wifits2.img` with the wifits ADT/shim and same boot-args, refreshing `sweettime`; iOS remains without `diag=1`. Sidecars: `outputs/guacamole-menu-wifits2-ios-boot-args.txt` and `outputs/guacamole-menu-wifits2-macos-boot-args.txt`; parts: `outputs/guacamole-menu-wifits2-ios-part.img` and `outputs/guacamole-menu-wifits2-macos-part.img`. Provenance checks matched 10 segments for each kernel; combined ramdisk is 42,519,984 bytes, below 46 MiB. iOS part SHA-256 `4389fec3f7515bd75873ebca7fb8703ecdf357882f04690788c969a1cc322685`; macOS part SHA-256 `81f0b1b378679029a595b725238bdd3499aeff10f2efa39f8d38611474e6d274`; combined image SHA-256 `71b58731dcdd9297d315adc35ef249f83b0758c7d7b814c87bc7e6bb3ee184a9`. Not flashed.
+
+# Wi-Fi scan timestamp kernel images (wifits, 2026-11-27)
+- Rebuilt iOS and macOS kernels from `work/xnu-12377` with `redwood_apple80211.c` returning the 2280-byte scan
+  result and its configurable TIMESTAMP at offset `0x8d0`. iOS kernel SHA-256
+  `56af667e9e0bf051510ffd7bcfd138e8c03c6d4033ea92ef71e2fdc4177ba33f`; macOS kernel SHA-256
+  `e671c900a61c4205281f553efaef38848129ca5063c977801c366669feb389e1` (plain arm64). Both builds succeeded
+  without compile errors or source fixes. `redwood_apple80211.c` emitted 64 reserved-identifier warnings per build
+  from zalloc, lock, and sysctl startup generated names. Logs: `work/xnu12377-ios-wifits-build.log` and
+  `work/xnu12377-macos27-wifits-build.log`.
+- Packaged `outputs/guacamole-menu-wifits.img` with the same ADT, shim, and arguments as `gpumap`, refreshing
+  only `sweettime`; iOS remains free of `diag=1`. Sidecars are `outputs/guacamole-menu-wifits-ios-boot-args.txt`
+  and `outputs/guacamole-menu-wifits-macos-boot-args.txt`. Both provenance checks matched 10 segments; combined
+  ramdisk is 42,519,984 bytes, below 46 MiB. Image SHA-256
+  `9f9e4b6ff5287f36e7aed3768aa16ff5ee20af8dcf57d215306cb4a4b40b179c`. Not flashed.
+
+# GPU map/wait optimization kernel images (gpumap, 2026-11-27)
+- Rebuilt iOS and macOS kernels from `work/xnu-12377` with the L3 dirty-table tracking, fence-wait pacing, and
+  one-pass physical-segment BoMap walk, on top of the ppmadmit/key-debounce/profiler sources. iOS SHA-256
+  `1098ec7d94c381ec1bc5b1f286cbd544f7a81c0cac1064752c062f410c9adf53`; macOS SHA-256
+  `d5fe778e74bec7fec4326ffb22745f8d54a18c04c40e21230792272435e5a105` (plain arm64). Both builds succeeded
+  without source fixes. No `get_preemption_level` declaration conflict occurred. `sweet_gpu.c` warnings: six
+  cast-alignment warnings, two shadow warnings, and missing-prototype warnings for ten GPU helpers. `SweetAccelerator.cpp`
+  warnings: one cast-alignment warning and reserved-identifier warnings from allocator-generated names. Logs:
+  `work/xnu12377-ios-gpumap-build.log`, `work/xnu12377-macos27-gpumap-build.log`.
+- Packaged `outputs/guacamole-menu-gpumap.img` with the `ppmadmit` ADT/shim/boot-argument set; only `sweettime`
+  was refreshed. Sidecars: `outputs/guacamole-menu-gpumap-ios-boot-args.txt` and
+  `outputs/guacamole-menu-gpumap-macos-boot-args.txt`. Both provenance checks matched 10 segments; combined
+  ramdisk is 42,519,648 bytes, below 46 MiB. Image SHA-256
+  `6dcb5fda83fb1c9b9595bf1a7b6792756d9cbe96560be09327e1f1c4113098b9`. Not flashed.
+
+# ApplePPM admission echo kernel images (ppmadmit, 2026-11-27)
+- Rebuilt both kernels from `work/xnu-12377` with PPM selector `0xc` struct-input echo and the profiler call-chain
+  reporting, keeping key debounce. iOS kernel SHA-256
+  `4184191a9b0fdd3c2764c87a475777d398170d8d3332ce3f977063acd010a454`; macOS kernel SHA-256
+  `948ee9770cc0886cf8ae1c451bd21b4516a1105476ecdcb3e79c1acef3ba0443` (plain arm64). Both builds succeeded
+  without compile errors or fixes. Checks: `ppm_hidden_from_caller` count 0; `selector == 0xc` count 1.
+  `SweetABP.cpp` warnings per build: 15 reserved-identifier (`__zalloc__...`) warnings and two OSPtr misuse
+  warnings. Logs: `work/xnu12377-ios-ppmadmit-build.log` and `work/xnu12377-macos27-ppmadmit-build.log`.
+- Packaged `outputs/guacamole-menu-ppmadmit.img` with the same ADT and shim as `ppmwifi`; iOS and macOS arguments
+  match the prior image except for refreshed `sweettime` (iOS has no `diag=1`). Sidecars are
+  `outputs/guacamole-menu-ppmadmit-ios-boot-args.txt` and
+  `outputs/guacamole-menu-ppmadmit-macos-boot-args.txt`. Both provenance checks matched 10 segments; combined
+  ramdisk is 42,519,552 bytes, below 46 MiB. Image SHA-256
+  `3b7090a08b8c79c169944d6bfa29b3117daf1bd16a5d80451fc402764c11f4a0`. Not flashed.
+
+# ApplePPM wifid hide + profiler call-chain images (ppmwifi, 2026-11-27)
+- Rebuilt both kernels from `work/xnu-12377` with the existing `ppm_hidden_from_caller` change in
+  `iokit/Kernel/arm/SweetABP.cpp`, key debounce, and profiler call-chain reporting in `bsd/dev/sweet_sample.c`.
+  iOS kernel SHA-256 `364027340257d38f6cb57afb8c3ff42788d69524eeacf1b15027976115a26f97`; macOS kernel SHA-256
+  `cd1a086c25ed892dfe676ef55478634d1de36ddfe00102af94139b797c25672d` (plain arm64). Both builds succeeded
+  without errors or source fixes. `sweet_sample.c` emitted 26 reserved-identifier warnings per build from its
+  zalloc/sysctl generated names. `SweetABP.cpp` was up to date and emitted no new warnings in this incremental
+  build; its prior compilation reported reserved-identifier and OSPtr warnings. Logs:
+  `work/xnu12377-ios-ppmwifi-chains-build.log` and `work/xnu12377-macos27-ppmwifi-chains-build.log`.
+- Repackaged `outputs/guacamole-menu-ppmwifi.img` with the same ADT and shim as the keys-debounce-nodiag image;
+  both OS boot-args match that image except for refreshed `sweettime`. Sidecars:
+  `outputs/guacamole-menu-ppmwifi-ios-boot-args.txt` and `outputs/guacamole-menu-ppmwifi-macos-boot-args.txt`.
+  Both kernel provenance checks matched 10 segments; combined ramdisk is 42,519,632 bytes, below the 46 MiB
+  limit. Image SHA-256 `bca0d0a69195ec017b97a447166cb3066fbd26b6b3b3696ea209cc050e88154e`. Not flashed.
+- Requested `grep -c ppm_hidden_from_caller` currently returns `2` (the function definition and its one call in
+  `matchPropertyTable`), not the expected 3; no artificial occurrence was added.
+
+# iOS 27 power/volume-key debounce image (2026-11-27)
+- Rebuilt the iOS kernel from `work/xnu-12377` into `BUILD/obj-ios26-sweet` with the two-consecutive-20-ms-read
+  debounce already present in `bsd/dev/sweet_keys.c`. Build succeeded without compile errors or source fixes.
+  Existing warnings include the reserved sysctl startup identifier and `keys_thread` missing `noreturn`.
+  Log: `work/xnu12377-ios-keys-debounce-build.log`; kernel SHA-256
+  `96ad9541dbce35d09a0f83d455b7c2c34e61620f319a477acca8fb4d676ebe6e`.
+- Packaged `outputs/guacamole-menu-keys-debounce.img` with the same ADT, shim, and boot arguments as
+  `guacamole-menu-battery-health-otg11.img`, refreshing only `sweettime`. Sidecars are
+  `outputs/guacamole-menu-keys-debounce-ios-boot-args.txt` and
+  `outputs/guacamole-menu-keys-debounce-macos-boot-args.txt`; the macOS kernel was not rebuilt. Both kernel
+  provenance checks matched 10 segments. Combined ramdisk is 42,478,080 bytes (under the 46 MiB limit).
+  Image SHA-256 `d9ae6045b1997db20d2e35deb08e4e87349474a8d138ed668591bfc525001b85`. Not flashed.
+- Repacked the same kernel and payloads as `outputs/guacamole-menu-keys-debounce-nodiag.img`, removing only
+  `diag=1` from the iOS arguments; macOS arguments are byte-identical to the keys-debounce image. iOS argument
+  check printed `0`; diff showed only `diag=1` removed. Image SHA-256
+  `c0757b49b4bb7c6a7b58133a4391559b0f3f23c74b1c17ec6b7cc2c050d9aa78`. Not flashed.
+
 # iOS battery health / USB-C OTG GPIO pinmux image (otg4, 2026-11-26)
 - Rebuilt the iOS 27 kernel with `sweet_gauge.c` muxing GPIO88/89 through TLMM NORTH at `0x03900000` to QUP8 before I2C access, alongside the current OTG/Type-C diagnostics. Build completed without errors or source fixes. Existing warnings include reserved identifiers and `sweet_gauge.c` nonliteral-format warning. Kernel SHA-256 `01ade787fdb7b829b5646231a5bbb480aac45655b54a350bbb0beac53741c548`. Log: `xnu12377-ios-battery-health-otg4-build.log`.
 - Packaged `outputs/guacamole-menu-battery-health-otg4.img` like otg3, with refreshed `sweettime`; it contains the new iOS kernel and unchanged macOS gov3 kernel. Sidecars: `outputs/guacamole-menu-battery-health-otg4-ios-boot-args.txt`, `outputs/guacamole-menu-battery-health-otg4-macos-boot-args.txt`. Both provenance checks matched all 10 kernel segments; ramdisk 42,473,984 / 48,234,496 bytes. Image SHA-256 `0f43531027702d215ecca9491bc11c5926427ffc785f266aef939fb37c094f7f`. No flash; phone untouched.
