@@ -8179,3 +8179,28 @@ What it took today (in order): 0058 HID services (Apple IOHIDFamily-1915 user cl
   and length of the packed buffer (0x23fea9b80: u32 count, items u32 len + data padded to 4), with_acm flag.
 - passcode19 (SOURCE, NOT BUILT): pc_verify_packed takes the by-address form via sweet_pc_verify_packed_user()
   (copyin, item 0, ACM-context resolution, check). Staged as outputs/pc19-*.
+# Hotdogg SDX55 fixed low MHI DMA pool (2026-11-28)
+- Confirmed `work/xnu-12377/bsd/dev/sweet_gpu.c` excludes 0xc0000000-0xc4000000 from the GPU ranges; hotdogg
+  `tools/mkadt.py` starts its first low range at 0xc4000000. Userland pools are non-overlapping: radio at
+  0xe0000000, GPU zap metadata at 0xf0000000, and ADSP FastRPC at 0xfd800000. Added a hotdogg ADT comment keeping
+  the 64 MiB MHI reservation out of future GPU pool changes.
+- `sweet_pcie1.c` now maps the first 2 MiB of the low pool at 0xc0000000 for BHI, copies user input through a
+  temporary `kalloc_data` bounce buffer, uses BHI address-high 0 and address-low 0xc0000000, retains the mapping
+  for kernel lifetime, and preserves the contents through the PBL-to-SBL transition. The remaining 62 MiB is
+  defined for stage-2b rings/Sahara buffers.
+  No SMMU code or phone writes were changed.
+- iOS `mach.development.sweet` build succeeded: `work/xnu-12377/BUILD/obj-ios26-sweet/DEVELOPMENT_ARM64_SWEET/`
+  `mach.development.sweet`, SHA-256 `3c17d88faa754b56035b1d79816c11014b553e372b70def9ff96a2fee3de749a`.
+  Log: `work/ios-hotdogg/xnu12377-hotdogg-mhi-lowpool-build.log`. No transfer/device test was run; build not committed.
+
+# iOS GPU IRQ + OpenGL ES renderer kernel image (gpuirq2-gles, 2026-11-27)
+# Hotdogg SDX55 BAR0 MHI-offset diagnostic build (2026-11-28)
+- Corrected `PCIE1_MHI_GLOBAL` to 0: host-side MHI registers are relative to BAR0. Added a two-line dump of BAR0
+  offsets 0x00-0x4c (20 words) before the BHIOFF validation; the bounds check still uses the 4 KiB BAR size.
+- Regenerated `work/ios-hotdogg/xnu/ios27/xnu12377-sdx55-pcie.diff`; its new-file hunk matches the current
+  `bsd/dev/sweet_pcie1.c`. Rebuilt `mach.development.sweet` from `work/xnu-12377` in `obj-ios26-sweet`:
+  20,524,016 bytes, SHA-256 `ce714954bd16102d4e94d408fdab940eeb38e9cae448d21e53640985e8f00a14`.
+  Build log: `work/ios-hotdogg/xnu12377-hotdogg-mhi-offset-build.log`. Build succeeded; `sweet_pcie1.c` emitted
+  13 generated reserved-identifier warnings. No phone test/write or commit.
+
+# Hotdogg SDX55 fixed low MHI DMA pool (2026-11-28)
