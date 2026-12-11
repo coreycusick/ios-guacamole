@@ -1,3 +1,7 @@
+> **This project continues as [Project Relish](https://github.com/project-relish/ProjectRelish)**
+> (https://project-relish.github.io): macOS and iOS on Snapdragon phones, with one build script, a boot menu for every OS and a repo per
+> phone. New work happens there; this repository stays as the history of the port.
+
 # ios-sweet: guacamole
 
 **Apple's iOS 16 running on a OnePlus 7 Pro.**
