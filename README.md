@@ -1,3 +1,7 @@
+> **This project continues as [Project Relish](https://github.com/project-relish/ProjectRelish)**
+> (https://project-relish.github.io): macOS and iOS on Snapdragon phones, with one build script, a boot menu for every OS and a repo per
+> phone. New work happens there; this repository stays as the history of the port.
+
 # macOS 27 on the OnePlus 7 Pro (guacamole)
 
 macOS 27.2 (build 26B123) running on a OnePlus 7 Pro (Snapdragon 855 / SM8150, Adreno 640, 8 GB RAM), on the same
