@@ -1,3 +1,7 @@
+> **This project continues as [Project Relish](https://github.com/project-relish/ProjectRelish)**
+> (https://project-relish.github.io): macOS and iOS on Snapdragon phones, with one build script, a boot menu for every OS and a repo per
+> phone. New work happens there; this repository stays as the history of the port.
+
 # iOS 27.2 on OnePlus 7 Pro (guacamole)
 
 This branch ports the **iOS 27.2 (24B119) userland for iPhone 14 Pro (iPhone15,2 / D73AP)** to the OnePlus 7 Pro (`guacamole`, Qualcomm SM8150 / Snapdragon 855, Adreno 640, 8 GB RAM). The device tree presents the D73 identity while the custom XNU kernel and userland drivers adapt the phone's hardware.
